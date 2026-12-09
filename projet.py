@@ -1,3 +1,4 @@
+#Importations pour le fonctionnement physique du Raspberry
 from __future__ import print_function
 import RPi.GPIO as IO
 import time
@@ -9,8 +10,44 @@ from grove.adc import ADC
 from grove.temperature import *
 import seeed_dht
 
+
 IO.setwarnings(False)
 IO.setmode(IO.BCM)
+
+#Importations et lien avec la base de donnéess
+import os
+from pymongo import MongoClient
+
+
+'''  EXEMPLE DE CONNEXION À MONGODB
+
+
+# 1. Connexion à la base de données
+compte_mongodb = os.getenv("MONGODB_URI", "mongodb://localhost:27017/") #à changer vrais id
+client = MongoClient(compte_mongodb)
+db = client["ma_base"] 
+
+# 2. Sélection de la collection (équivalent d'une table en SQL)
+collection = db["utilisateurs"]
+
+# 3. Envoyer UN seul document (un dictionnaire Python)
+nouvel_utilisateur = {
+    "nom": "Alice",
+    "age": 28,
+    "ville": "Paris"
+}
+resultat = collection.insert_one(nouvel_utilisateur)
+print("ID inséré :", resultat.inserted_id)
+
+# 4. Envoyer PLUSIEURS documents d'un coup (une liste de dictionnaires)
+plusieurs_utilisateurs = [
+    {"nom": "Bob", "age": 34, "ville": "Lyon"},
+    {"nom": "Charlie", "age": 22, "ville": "Marseille"}
+]
+resultats = collection.insert_many(plusieurs_utilisateurs)
+print("IDs insérés :", resultats.inserted_ids)
+
+'''
 
 class GroveServo:
     MIN_DEGREE = 0
@@ -32,8 +69,6 @@ class GroveServo:
         self.pwm.ChangeDutyCycle(round(tmp/10.0, 1))
 
 Grove= GroveServo
-
-
 
 
 __all__ = ["GroveLightSensor"]
@@ -91,6 +126,8 @@ Grove = GroveMoistureSensor
 
 def main():
     
+    # déclaration de chaque capteur avec leur pin respectifs
+    
     #servo moteur
     pin = 12
 
@@ -103,7 +140,7 @@ def main():
     
     sensor_light = GroveLightSensor(pin)
 
-    print('Detecting light...')
+
     
     #capteur de moiteur
     from grove.helper import SlotHelper
@@ -112,8 +149,6 @@ def main():
 
     sensor_moist = GroveMoistureSensor(pin)
 
-    print('Detecting moisture...')
-    
     #capteur de température
     
     pin = 13
@@ -121,42 +156,48 @@ def main():
     sensor_temp = seeed_dht.DHT("22",  5)
     
 
-    print('Detecting temperature...')
 
-
-    while True:
-            
-        #servo moteur 
-        for x in range(0, 180):
-            #print(x, "degree")
-            servo.setAngle(x)
-            time.sleep(0.005)
-        for x in range(180, 0, -1):
-            #print(x, "degree")
-            servo.setAngle(x)
-            time.sleep(0.005)
-            
-        #capteur de lumière
+    while True: #boucle principale
  
-        print('Light value: {0}'.format(sensor_light.light))
+        #capteur de lumière
+        
+        lumiere = format(sensor_light.light)
+ 
+        print('Light value: ', lumiere)
         time.sleep(1)
+        
+        
+        #capteur de température (capteur humidité ne fonctionne pas)
+        humi, temp = sensor_temp.read()
+        print(f"DHT11  Temperature {temp:.1f}°C")
+        time.sleep(1)
+        
         
         #capteur de moiteur
         
-        m = sensor_moist.moisture
-        if 0 <= m and m < 300:
-            result = 'Dry'
-        elif 300 <= m and m < 600:
-            result = 'Moist'
+        m = 100
+        if 0 <= m and m < 300: #La terre est sèche
+            result = 'Sec'
+        elif 300 <= m and m < 700: #La terre est humide
+            result = 'Bon'
         else:
-            result = 'Wet'
-        print('Moisture value: {0}, {1}'.format(m, result))
+            result = 'Saturé'
+        print('Moisture value: {0}, {1}'.format(m, result)) #La terre est trop humide
         time.sleep(1)
  
-        #capteur de température
-        humi, temp = sensor_temp.read()
-        print(f"DHT11  Humidity {humi:.1f}%  Temperature {temp:.1f}°C")
-        time.sleep(1)
+                   
+        #servo moteur 
+        if result == "Sec" : #Condition de déclenchement de l'arrosage (arbitraire pour l'instant)
+            for x in range(0, 180): #Ouvre le bouchon, l'eau coule
+                print(x, "degree")
+                servo.setAngle(x)
+                time.sleep(0.005)
+            time.sleep(5) #l'eau coule
+            for x in range(180, 0, -1): #referme le bouchon, l'eau arrête de couler
+                print(x, "degree")
+                servo.setAngle(x)
+                time.sleep(0.005)
+            
 
 
 
