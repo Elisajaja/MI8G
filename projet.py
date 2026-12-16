@@ -19,13 +19,23 @@ import os
 from pymongo import MongoClient
 
 
-'''  EXEMPLE DE CONNEXION À MONGODB
+
 
 
 # 1. Connexion à la base de données
-compte_mongodb = os.getenv("MONGODB_URI", "mongodb://localhost:27017/") #à changer vrais id
-client = MongoClient(compte_mongodb)
+
+uri = "mongodb+srv://<utilisateur>:<mdp>@cluster0.d1howd6.mongodb.net/"
+client = MongoClient(uri)
 db = client["ma_base"] 
+
+try:
+    client.admin.command("ping")
+    print("C'est bon")
+    client.close()
+except Exception as e :
+    raise Exception("Le prblm cest : ", e)
+
+'''
 
 # 2. Sélection de la collection (équivalent d'une table en SQL)
 collection = db["utilisateurs"]
