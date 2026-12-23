@@ -19,22 +19,24 @@ import os
 from pymongo import MongoClient
 
 
-
-
-
 # 1. Connexion à la base de données
 
-uri = "mongodb+srv://<utilisateur>:<mdp>@cluster0.d1howd6.mongodb.net/"
+from pymongo import MongoClient
+
+
+uri = "il faut mettre le vrai mot de passe à la place mais os.eniron ne marche pas avec geany"
+
 client = MongoClient(uri)
-db = client["ma_base"] 
+print(client)
 
 try:
     client.admin.command("ping")
-    print("C'est bon")
+    print("Connected successfully")
     client.close()
-except Exception as e :
-    raise Exception("Le prblm cest : ", e)
 
+except Exception as e:
+    raise Exception(
+        "The following error occurred: ", e)
 '''
 
 # 2. Sélection de la collection (équivalent d'une table en SQL)
